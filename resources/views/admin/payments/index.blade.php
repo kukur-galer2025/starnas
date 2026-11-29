@@ -27,8 +27,13 @@
                 @endif
                 <a href="{{ route('admin.payments.export-excel', array_filter(['search' => request('search')])) }}"
                    title="{{ request('search') ? 'Download hasil pencarian ke Excel' : 'Download semua data pembayaran ke Excel' }}"
-                   class="inline-flex items-center px-4 py-2 rounded-md shadow-sm text-sm font-medium text-white bg-slate-800 hover:bg-slate-900 whitespace-nowrap">
-                    <i class="fas fa-file-excel mr-1"></i> Download Excel
+                   class="inline-flex items-center px-4 py-2 rounded-md shadow-sm text-sm font-medium text-white bg-emerald-700 hover:bg-emerald-800 whitespace-nowrap">
+                    <i class="fas fa-file-excel mr-1"></i> Excel
+                </a>
+                <a href="{{ route('admin.payments.export-pdf', array_filter(['search' => request('search')])) }}"
+                   title="{{ request('search') ? 'Download hasil pencarian ke PDF' : 'Download semua data pembayaran ke PDF' }}"
+                   class="inline-flex items-center px-4 py-2 rounded-md shadow-sm text-sm font-medium text-white bg-red-600 hover:bg-red-700 whitespace-nowrap">
+                    <i class="fas fa-file-pdf mr-1"></i> PDF
                 </a>
             </form>
         </div>

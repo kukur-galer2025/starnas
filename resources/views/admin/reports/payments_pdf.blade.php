@@ -53,6 +53,8 @@
         $lebarTotal = array_sum(array_map(fn ($k) => $kolomList[$k][1], $kolomDipilih));
         $idxNominal = array_search('nominal', $kolomDipilih);
         $totalNominal = $payments->sum('nominal');
+        // Uang masuk hanya dari pembayaran terverifikasi; "semua" juga memuat yang menunggu/ditolak.
+        $totalVerified = $payments->where('status', 'verified')->sum('nominal');
     @endphp
 
     <table class="data">
@@ -84,10 +86,17 @@
 
             @if($idxNominal !== false && $payments->count())
                 <tr class="total">
-                    <td colspan="{{ $idxNominal + 1 }}" class="r">TOTAL</td>
-                    <td class="r">Rp {{ number_format($totalNominal, 0, ',', '.') }}</td>
+                    <td colspan="{{ $idxNominal + 1 }}" class="r">TOTAL TERVERIFIKASI (uang masuk) &mdash; {{ $payments->where('status', 'verified')->count() }} data</td>
+                    <td class="r">Rp {{ number_format($totalVerified, 0, ',', '.') }}</td>
                     @if(count($kolomDipilih) - $idxNominal - 1 > 0)
                         <td colspan="{{ count($kolomDipilih) - $idxNominal - 1 }}"></td>
+                    @endif
+                </tr>
+                <tr class="total">
+                    <td colspan="{{ $idxNominal + 1 }}" class="r" style="background: #f1f5f9 !important; border-top: 1px solid #cbd5e1;">TOTAL SEMUA STATUS &mdash; {{ $payments->count() }} data</td>
+                    <td class="r" style="background: #f1f5f9 !important; border-top: 1px solid #cbd5e1;">Rp {{ number_format($totalNominal, 0, ',', '.') }}</td>
+                    @if(count($kolomDipilih) - $idxNominal - 1 > 0)
+                        <td colspan="{{ count($kolomDipilih) - $idxNominal - 1 }}" style="background: #f1f5f9 !important; border-top: 1px solid #cbd5e1;"></td>
                     @endif
                 </tr>
             @endif

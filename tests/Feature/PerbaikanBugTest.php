@@ -196,7 +196,21 @@ class PerbaikanBugTest extends TestCase
         $this->assertStringContainsString('Siti Aminah', $cari);
         $this->assertStringNotContainsString('Agus Triono', $cari);
 
+        // Baris total memakai rumus Excel (bukan angka mati), dengan nilai awal yang benar
+        $this->assertStringContainsString('SUMIF(L5:L6,&quot;Terverifikasi&quot;,K5:K6)', $isi);
+        $this->assertStringContainsString('<f>SUM(K5:K6)</f><v>1000000</v>', $isi);
+
+        // PDF
+        $pdf = $this->actingAs($admin)->get(route('admin.payments.export-pdf'))->assertOk();
+        $this->assertSame('application/pdf', $pdf->headers->get('content-type'));
+        $this->assertStringStartsWith('%PDF', $pdf->getContent());
+
+        // Excel laporan (kolom default berisi Nominal & Status) juga punya total ber-rumus
+        $laporan = $this->isiXlsx($this->actingAs($admin)->get(route('admin.reports.payments.export-excel'))->getContent());
+        $this->assertStringContainsString('SUMIF(', $laporan);
+
         $this->actingAs($a)->get(route('admin.payments.export-excel'))->assertForbidden();
+        $this->actingAs($a)->get(route('admin.payments.export-pdf'))->assertForbidden();
     }
 
     private function isiXlsx(string $biner): string

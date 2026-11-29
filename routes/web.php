@@ -120,6 +120,7 @@ Route::middleware(['auth'])->group(function () {
             Route::prefix('payments')->name('payments.')->group(function () {
                 Route::get('/', 'managePayments')->name('index');
                 Route::get('/export-excel', 'exportDaftarPembayaranExcel')->name('export-excel');
+                Route::get('/export-pdf', 'exportDaftarPembayaranPdf')->name('export-pdf');
                 Route::get('/{pembayaran}', 'showPayment')->name('show');
                 Route::post('/{pembayaran}/verify', 'verifyPayment')->name('verify');
                 Route::post('/{pembayaran}/reject', 'rejectPayment')->name('reject');

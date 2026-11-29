@@ -205,17 +205,77 @@ class AdminController extends Controller
         return view('admin.payments.index', compact('payments', 'search'));
     }
 
+    /** Data pembayaran sesuai pencarian di halaman Pembayaran (dipakai Excel & PDF). */
+    private function dataDaftarPembayaran(Request $request)
+    {
+        $search = trim((string) $request->input('search'));
+
+        return Pembayaran::with(['user', 'abstrak:id,judul_abstrak,status_abstrak'])
+            ->when($search !== '', fn ($q) => $q->whereHas('user', fn ($u) => $u->where('nama_lengkap', 'like', '%' . $search . '%')))
+            ->orderBy('created_at', 'desc')
+            ->get();
+    }
+
     /**
-     * Unduh seluruh data pembayaran (mengikuti pencarian di halaman Pembayaran) ke Excel.
+     * Ringkasan per status: [label status => ['jumlah' => n, 'total' => rupiah]] + 'Semua'.
+     * Dihitung dari data yang sama dengan isi tabel, sehingga cocok dengan rumus Excel.
+     */
+    private function ringkasanPembayaran($payments): array
+    {
+        $hasil = [];
+        foreach (Pembayaran::STATUS as $kode => $label) {
+            $kelompok = $payments->where('status', $kode);
+            $hasil[$label] = ['jumlah' => $kelompok->count(), 'total' => (int) $kelompok->sum('nominal')];
+        }
+        $hasil['Semua'] = ['jumlah' => $payments->count(), 'total' => (int) $payments->sum('nominal')];
+
+        return $hasil;
+    }
+
+    /**
+     * Blok ringkasan Excel berisi RUMUS (SUMIF/COUNTIF) yang merujuk kolom nominal & status,
+     * sehingga total ikut berubah bila data di Excel diubah atau difilter ulang.
+     */
+    private function ringkasanExcel(array $ringkasan, string $kolNominal, string $kolStatus, string $kolHitung): array
+    {
+        $baris = [['RINGKASAN', 'Total Nominal', 'Jumlah Data']];
+        $label = ['Terverifikasi' => 'Terverifikasi (uang masuk)', 'Menunggu' => 'Menunggu verifikasi', 'Ditolak' => 'Ditolak'];
+
+        // Urutan: uang masuk dulu, lalu menunggu, lalu ditolak
+        foreach (['verified', 'pending', 'rejected'] as $kode) {
+            $status = Pembayaran::STATUS[$kode];
+            $baris[] = [
+                $label[$status] ?? $status,
+                ['f' => "SUMIF({$kolStatus}{awal}:{$kolStatus}{akhir},\"{$status}\",{$kolNominal}{awal}:{$kolNominal}{akhir})", 'v' => $ringkasan[$status]['total'], 'fmt' => 'rupiah'],
+                ['f' => "COUNTIF({$kolStatus}{awal}:{$kolStatus}{akhir},\"{$status}\")", 'v' => $ringkasan[$status]['jumlah'], 'fmt' => 'angka'],
+            ];
+        }
+        $baris[] = [
+            'Total semua',
+            ['f' => "SUM({$kolNominal}{awal}:{$kolNominal}{akhir})", 'v' => $ringkasan['Semua']['total'], 'fmt' => 'rupiah'],
+            ['f' => "COUNT({$kolHitung}{awal}:{$kolHitung}{akhir})", 'v' => $ringkasan['Semua']['jumlah'], 'fmt' => 'angka'],
+        ];
+
+        return $baris;
+    }
+
+    private function infoEkspor(Request $request): array
+    {
+        $info = ['Dicetak: ' . now()->locale('id')->translatedFormat('j F Y, H.i') . ' WIB'];
+        if (trim((string) $request->input('search')) !== '') {
+            $info[] = 'Filter pencarian nama: "' . trim((string) $request->input('search')) . '"';
+        }
+
+        return $info;
+    }
+
+    /**
+     * Unduh data pembayaran (mengikuti pencarian di halaman Pembayaran) ke Excel,
+     * lengkap dengan format Rupiah dan baris total ber-rumus.
      */
     public function exportDaftarPembayaranExcel(Request $request)
     {
-        $search = $request->input('search');
-
-        $payments = Pembayaran::with(['user', 'abstrak:id,judul_abstrak,status_abstrak'])
-            ->when($search, fn ($q) => $q->whereHas('user', fn ($u) => $u->where('nama_lengkap', 'like', '%' . $search . '%')))
-            ->orderBy('created_at', 'desc')
-            ->get();
+        $payments = $this->dataDaftarPembayaran($request);
 
         $baris = $payments->values()->map(fn (Pembayaran $p, $i) => [
             $i + 1,
@@ -235,10 +295,35 @@ class AdminController extends Controller
             route('admin.payments.view-bukti', $p->id),
         ]);
 
+        // Kolom: A No | ... | K Nominal | L Status
         return EksporExcel::unduh('Data_Pembayaran_STARNAS_' . now()->format('Ymd_His'), 'Pembayaran',
             ['No', 'Tanggal Upload', 'Nama Peserta', 'Email', 'No. HP', 'Institusi', 'Kategori', 'No. Anggota ASASI',
              'ID Naskah', 'Judul Abstrak', 'Nominal', 'Status', 'Tanggal Verifikasi', 'Catatan Admin', 'Link Bukti (login admin)'],
-            $baris);
+            $baris,
+            [
+                'judul' => 'DATA PEMBAYARAN PESERTA - STARNAS ASASI & ICoABCD 2026',
+                'info' => $this->infoEkspor($request),
+                'kolom_rupiah' => [10],
+                'kolom_tengah' => [0],
+                'ringkasan' => ['kolom' => 9, 'baris' => $this->ringkasanExcel($this->ringkasanPembayaran($payments), 'K', 'L', 'A')],
+            ]);
+    }
+
+    /** Unduh data pembayaran (mengikuti pencarian) sebagai PDF A4 lanskap. */
+    public function exportDaftarPembayaranPdf(Request $request)
+    {
+        $payments = $this->dataDaftarPembayaran($request);
+        $ringkasan = $this->ringkasanPembayaran($payments);
+        $info = $this->infoEkspor($request);
+
+        $logoPath = collect([storage_path('app/public/starnas.png'), public_path('storage/starnas.png')])->first(fn ($p) => is_file($p));
+        $logoUrl = $logoPath ? 'data:image/png;base64,' . base64_encode(file_get_contents($logoPath)) : '';
+
+        $pdf = Pdf::setOptions(['isHtml5ParserEnabled' => true, 'isRemoteEnabled' => false, 'isPhpEnabled' => true])
+            ->loadView('admin.payments.export_pdf', compact('payments', 'ringkasan', 'info', 'logoUrl'))
+            ->setPaper('a4', 'landscape');
+
+        return $pdf->download('Data_Pembayaran_STARNAS_' . now()->format('Ymd_His') . '.pdf');
     }
 
     public function showPayment(Pembayaran $pembayaran)
@@ -819,9 +904,31 @@ class AdminController extends Controller
                 fn ($k) => $k === 'nominal' ? (int) $p->nominal : $this->nilaiKolom($p, $k), $kolom));
         });
 
+        // Baris total ber-rumus bila kolom Nominal dipilih (per status bila kolom Status juga dipilih)
+        $opsi = [
+            'judul' => 'LAPORAN PEMBAYARAN PESERTA - STARNAS ASASI & ICoABCD 2026',
+            'info' => array_merge(['Dicetak: ' . now()->locale('id')->translatedFormat('j F Y, H.i') . ' WIB'], $this->ringkasanFilter($request)),
+            'kolom_tengah' => [0],
+        ];
+        $idxNominal = array_search('nominal', $kolom, true);
+        $idxStatus = array_search('status', $kolom, true);
+        if ($idxNominal !== false) {
+            $kolNominal = EksporExcel::huruf($idxNominal + 1);
+            $opsi['kolom_rupiah'] = [$idxNominal + 1];
+            $ringkasan = $this->ringkasanPembayaran($payments);
+            $opsi['ringkasan'] = [
+                'kolom' => $idxNominal,
+                'baris' => $idxStatus !== false
+                    ? $this->ringkasanExcel($ringkasan, $kolNominal, EksporExcel::huruf($idxStatus + 1), 'A')
+                    : [['RINGKASAN', 'Total Nominal', 'Jumlah Data'], ['Total semua',
+                        ['f' => "SUM({$kolNominal}{awal}:{$kolNominal}{akhir})", 'v' => $ringkasan['Semua']['total'], 'fmt' => 'rupiah'],
+                        ['f' => 'COUNT(A{awal}:A{akhir})', 'v' => $ringkasan['Semua']['jumlah'], 'fmt' => 'angka']]],
+            ];
+        }
+
         return EksporExcel::unduh('Laporan_Pembayaran_STARNAS_' . now()->format('Ymd_His'), 'Pembayaran',
             array_merge(['No'], array_map(fn ($k) => self::KOLOM_LAPORAN[$k][0], $kolom)),
-            $baris);
+            $baris, $opsi);
     }
 
     // ==========================================================

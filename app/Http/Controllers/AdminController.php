@@ -201,8 +201,44 @@ class AdminController extends Controller
         }
 
         $payments = $paymentsQuery->paginate(15)->withQueryString();
-        
+
         return view('admin.payments.index', compact('payments', 'search'));
+    }
+
+    /**
+     * Unduh seluruh data pembayaran (mengikuti pencarian di halaman Pembayaran) ke Excel.
+     */
+    public function exportDaftarPembayaranExcel(Request $request)
+    {
+        $search = $request->input('search');
+
+        $payments = Pembayaran::with(['user', 'abstrak:id,judul_abstrak,status_abstrak'])
+            ->when($search, fn ($q) => $q->whereHas('user', fn ($u) => $u->where('nama_lengkap', 'like', '%' . $search . '%')))
+            ->orderBy('created_at', 'desc')
+            ->get();
+
+        $baris = $payments->values()->map(fn (Pembayaran $p, $i) => [
+            $i + 1,
+            $p->created_at?->format('d/m/Y H:i'),
+            $p->user->nama_lengkap ?? '-',
+            $p->user->email ?? '-',
+            $p->user->nomor_handphone ?: '-',
+            $p->user->institusi ?: '-',
+            $p->labelKategori(),
+            $p->nomor_anggota_asasi ?: '-',
+            $p->abstrak ? Verifikasi::idNaskah($p->abstrak->id) : '-',
+            $p->abstrak->judul_abstrak ?? ($p->isPemakalah() ? '(tidak terkait abstrak)' : '-'),
+            (int) $p->nominal,
+            $p->labelStatus(),
+            $p->status === 'verified' ? $p->updated_at?->format('d/m/Y H:i') : '-',
+            $p->catatan_admin ?: '-',
+            route('admin.payments.view-bukti', $p->id),
+        ]);
+
+        return EksporExcel::unduh('Data_Pembayaran_STARNAS_' . now()->format('Ymd_His'), 'Pembayaran',
+            ['No', 'Tanggal Upload', 'Nama Peserta', 'Email', 'No. HP', 'Institusi', 'Kategori', 'No. Anggota ASASI',
+             'ID Naskah', 'Judul Abstrak', 'Nominal', 'Status', 'Tanggal Verifikasi', 'Catatan Admin', 'Link Bukti (login admin)'],
+            $baris);
     }
 
     public function showPayment(Pembayaran $pembayaran)

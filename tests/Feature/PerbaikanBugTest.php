@@ -175,6 +175,43 @@ class PerbaikanBugTest extends TestCase
         $this->get(route('verifikasi', 'S-' . $peserta->id . '-000000000000'))->assertNotFound();
     }
 
+    public function test_download_excel_daftar_pembayaran(): void
+    {
+        $a = $this->user(atribut: ['nama_lengkap' => 'Agus Triono']);
+        $this->bayar($a, $this->abstrak($a), 'verified', 'asasi_onsite');
+        $b = $this->user(atribut: ['nama_lengkap' => 'Siti Aminah']);
+        $this->bayar($b, null, 'pending', 'non-presenter');
+        $admin = $this->user('admin');
+
+        $semua = $this->actingAs($admin)->get(route('admin.payments.export-excel'))->assertOk();
+        $this->assertStringStartsWith('PK', $semua->getContent());
+        $this->assertStringContainsString('Data_Pembayaran_STARNAS_', $semua->headers->get('content-disposition'));
+        $isi = $this->isiXlsx($semua->getContent());
+        $this->assertStringContainsString('Agus Triono', $isi);
+        $this->assertStringContainsString('Anggota ASASI - Onsite', $isi);
+        $this->assertStringContainsString('Siti Aminah', $isi);
+
+        // Mengikuti pencarian di halaman
+        $cari = $this->isiXlsx($this->actingAs($admin)->get(route('admin.payments.export-excel', ['search' => 'Siti']))->getContent());
+        $this->assertStringContainsString('Siti Aminah', $cari);
+        $this->assertStringNotContainsString('Agus Triono', $cari);
+
+        $this->actingAs($a)->get(route('admin.payments.export-excel'))->assertForbidden();
+    }
+
+    private function isiXlsx(string $biner): string
+    {
+        $tmp = tempnam(sys_get_temp_dir(), 'x');
+        file_put_contents($tmp, $biner);
+        $zip = new \ZipArchive();
+        $zip->open($tmp);
+        $xml = $zip->getFromName('xl/worksheets/sheet1.xml');
+        $zip->close();
+        @unlink($tmp);
+
+        return (string) $xml;
+    }
+
     public function test_peserta_tidak_bisa_membuat_sertifikat_khusus(): void
     {
         $this->actingAs($this->user())

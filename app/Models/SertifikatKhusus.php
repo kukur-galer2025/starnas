@@ -11,7 +11,7 @@ class SertifikatKhusus extends Model
     protected $fillable = ['nama', 'peran', 'institusi', 'admin_id'];
 
     /** Peran yang bisa dipilih admin (peserta biasa memakai sertifikat otomatis). */
-    public const PERAN = ['Panitia', 'Pembicara', 'Moderator', 'Reviewer', 'Web Developer'];
+    public const PERAN = ['Panitia', 'Pembicara', 'Moderator', 'Moderator Sesi Presentasi', 'Best Presenter', 'Reviewer', 'Web Developer'];
 
     public function admin()
     {

@@ -848,7 +848,7 @@
                 {{-- Group 3: Dedikasi, Badge Peran & Judul Konferensi --}}
                 <div class="body-group-role">
                     <p class="cert-dedication">
-                        Atas kontribusi dan dedikasinya sebagai
+                        {{ ($peran_peserta ?? '') === 'Best Presenter' ? 'Atas prestasinya sebagai' : 'Atas kontribusi dan dedikasinya sebagai' }}
                     </p>
                     <div class="cert-badge-wrapper">
                         <span id="role-badge" class="cert-badge">
@@ -962,6 +962,14 @@
                 bgStyle = 'linear-gradient(135deg, #0c4a6e 0%, #0284c7 50%, #075985 100%)';
                 borderColor = '#7dd3fc';
                 shadowColor = 'rgba(12, 74, 110, 0.3)';
+            } else if (roleName === 'Moderator Sesi Presentasi') {
+                bgStyle = 'linear-gradient(135deg, #0c4a6e 0%, #0284c7 50%, #075985 100%)';
+                borderColor = '#7dd3fc';
+                shadowColor = 'rgba(12, 74, 110, 0.3)';
+            } else if (roleName === 'Best Presenter') {
+                bgStyle = 'linear-gradient(135deg, #713f12 0%, #b8860b 35%, #e0b43a 55%, #8a5a0b 100%)';
+                borderColor = '#fde68a';
+                shadowColor = 'rgba(146, 98, 10, 0.45)';
             } else if (roleName === 'Reviewer') {
                 bgStyle = 'linear-gradient(135deg, #312e81 0%, #4f46e5 50%, #3730a3 100%)';
                 borderColor = '#a5b4fc';

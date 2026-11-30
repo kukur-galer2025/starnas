@@ -226,6 +226,20 @@ class PerbaikanBugTest extends TestCase
         return (string) $xml;
     }
 
+    public function test_sertifikat_moderator_sesi_presentasi_dan_best_presenter(): void
+    {
+        $admin = $this->user('admin');
+        $this->actingAs($admin)->post(route('admin.sertifikat.store'), ['peran' => 'Moderator Sesi Presentasi', 'daftar' => 'Dr. Siti'])->assertSessionHas('success');
+        $this->actingAs($admin)->post(route('admin.sertifikat.store'), ['peran' => 'Best Presenter', 'daftar' => 'Agus Triono'])->assertSessionHas('success');
+
+        $best = SertifikatKhusus::where('peran', 'Best Presenter')->firstOrFail();
+        $this->actingAs($admin)->get(route('admin.sertifikat.show', $best))->assertOk()
+            ->assertSee('Best Presenter')->assertSee('Atas prestasinya sebagai');
+        $moderator = SertifikatKhusus::where('peran', 'Moderator Sesi Presentasi')->firstOrFail();
+        $this->actingAs($admin)->get(route('admin.sertifikat.show', $moderator))->assertOk()
+            ->assertSee('Moderator Sesi Presentasi')->assertSee('Atas kontribusi dan dedikasinya sebagai');
+    }
+
     public function test_peserta_tidak_bisa_membuat_sertifikat_khusus(): void
     {
         $this->actingAs($this->user())

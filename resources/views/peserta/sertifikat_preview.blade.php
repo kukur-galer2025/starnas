@@ -3,7 +3,7 @@
 <head>
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
-    <title>Sertifikat STARNAS ASASI & ICoABCD 2026 - {{ $nama_peserta ?? 'Peserta' }}</title>
+    <title>Sertifikat STARNAS ASASI 2026 - {{ $nama_peserta ?? 'Peserta' }}</title>
     
     <!-- Favicon / Ikon Web STARNAS -->
     <link rel="icon" type="image/x-icon" href="{{ asset('favicon.ico') }}">
@@ -806,7 +806,7 @@
                         <img src="{{ asset('storage/logo-uim.png') }}" class="logo-img-partner" alt="UIM">
                         <img src="{{ asset('storage/sptn.png') }}" class="logo-img-partner" alt="SPTN">
                         <img src="{{ asset('storage/pinestilu.png') }}" class="logo-img-partner" alt="Pinestilu">
-                        <img src="{{ asset('storage/morikafe.png') }}" class="logo-img-partner" alt="Morikafe">
+                        <img src="{{ asset('storage/logo-apji.png') }}" class="logo-img-partner" alt="APJI">
                         <img src="{{ asset('storage/edutech.png') }}" class="logo-img-partner" alt="Edutech">
                         <img src="{{ asset('storage/edukator.webp') }}" class="logo-img-partner" alt="Edukator">
                     </div>
@@ -857,7 +857,7 @@
                     </div>
                     <p class="cert-event-lead">dalam acara :</p>
                     <h3 class="cert-event-title">
-                        STARNAS ASASI &amp; ICoABCD 2026
+                        STARNAS ASASI 2026
                     </h3>
                 </div>
 

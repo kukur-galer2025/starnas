@@ -54,7 +54,7 @@
         table.ttd-qr td { vertical-align: bottom; padding: 0; }
         .ttd { text-align: left; }
         td.qr { width: 130px; text-align: center; }
-        td.qr img { width: 96px; height: 96px; }
+        td.qr img { width: 110px; height: 110px; }
         .qr-label { font-size: 8pt; color: #475569; margin-top: 2px; line-height: 1.2; }
         .ttd img { width: 160px; margin: 4px 0 2px -6px; }
         .ttd .nama-ketua { font-weight: bold; }

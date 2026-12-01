@@ -43,8 +43,9 @@ class Verifikasi
             'outputType' => $png ? QROutputInterface::GDIMAGE_PNG : QROutputInterface::MARKUP_SVG,
             'outputBase64' => true,
             'eccLevel' => EccLevel::M,
-            'scale' => 8,
-            'quietzoneSize' => 1,
+            'scale' => 10,
+            // Margin putih 4 modul = standar QR; margin lebih tipis membuat sebagian pemindai gagal membaca.
+            'quietzoneSize' => 4,
         ]);
 
         return (new QRCode($options))->render(self::url($tipe, $id));

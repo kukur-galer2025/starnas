@@ -591,9 +591,10 @@
         }
 
         .qr-verifikasi img {
-            width: 74px;
-            height: 74px;
-            padding: 3px;
+            /* Gambar QR sudah memuat margin putih standar (4 modul), jadi tanpa padding tambahan */
+            width: 82px;
+            height: 82px;
+            padding: 0;
             background: #ffffff;
             border: 1px solid #c59b27;
             border-radius: 6px;
